@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>A2O SOUL Lucky Cards</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#282042,#10101c 65%);color:#f4efff;font:16px system-ui,sans-serif;min-height:100vh}main{max-width:760px;margin:auto;padding:22px 16px;text-align:center}h1{font-size:clamp(28px,7vw,48px);letter-spacing:-1px;margin:18px 0 4px}p{line-height:1.5}button{font:inherit;color:inherit;background:#302b48;border:1px solid #635a82;border-radius:14px;padding:11px 18px;cursor:pointer}button:disabled{opacity:.5;cursor:default}button.primary{background:#e6d8ff;color:#241637;font-weight:700}nav{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}section[hidden],button[hidden]{display:none!important}.muted{color:#bfb6d2;font-size:14px}.pack{width:170px;height:230px;margin:35px auto 20px;border:2px solid #b79cfa;border-radius:18px;background:repeating-linear-gradient(135deg,#342457,#342457 12px,#3e2c68 12px,#3e2c68 24px);display:grid;place-items:center;box-shadow:0 0 35px #9e70ff66;transform:rotate(-5deg);font-size:32px;font-weight:800}.pack span{display:block;font-size:42px}.stage{min-height:350px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px}.card{--c:#65baff;position:relative;width:210px;aspect-ratio:2/3;border:3px solid var(--c);border-radius:17px;background:linear-gradient(145deg,#29243e,#14121e);overflow:hidden;box-shadow:0 0 28px color-mix(in srgb,var(--c),transparent 35%);display:flex;flex-direction:column;justify-content:end;animation:reveal .55s ease-out}.card img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.card .fallback{position:absolute;inset:0;display:grid;place-items:center;font-size:58px;color:var(--c)}.card .info{position:relative;padding:20px 5px 12px;background:linear-gradient(transparent,#100d1fe8 30%);font-weight:800;font-size:24px}.card small{display:block;font-size:12px;color:var(--c)}.back{background:repeating-linear-gradient(45deg,#211a37,#211a37 10px,#31234d 10px,#31234d 20px);display:grid;place-items:center;font-size:50px}.fly{position:fixed;z-index:20;pointer-events:none;transform-origin:center;transition:transform .7s ease-in,opacity .7s;box-shadow:0 0 25px var(--c)}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(115px,1fr));gap:12px;margin:20px 0}.grid .card{width:100%;animation:none;box-shadow:none}.grid .info{font-size:15px}.grid .fallback{font-size:32px}.grid .missing{border:1px dashed #625b75;color:#a69db8;display:grid;place-items:center;box-shadow:none}.progress{height:8px;background:#39334c;border-radius:8px;overflow:hidden}.progress i{display:block;height:100%;background:#c5a6ff;transition:width .4s}.actions{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin:16px 0}.celebrate{padding:18px;border:1px solid #e9c46c;border-radius:18px;background:#3b2d1c}.danger{color:#ffb6bd}dialog{background:#252039;color:white;border:1px solid #81729e;border-radius:18px;max-width:90%}dialog::backdrop{background:#0009}@keyframes reveal{from{opacity:0;transform:rotateY(90deg) scale(.9)}to{opacity:1;transform:rotateY(0) scale(1)}}@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+</style></head><body><main>
+<nav><button id="home">Inicio</button><button id="collection">Colección · 0/15</button><button id="sound">Sonido: sí</button></nav>
+<h1>A2O SOUL</h1><p class="muted">Lucky Cards · Proyecto no oficial de fans</p>
+<section id="start"><div class="pack"><div><span>✦</span>SOUL</div></div><button class="primary" id="open">Abrir sobre</button><p class="muted">3 cartas por sobre · Sobres ilimitados</p><p class="muted">Soul Spark 60 % · Soul Aura 30 % · Soul Ascension 10 %</p></section>
+<section id="opening" hidden><div class="stage" id="stage"></div></section>
+<section id="album" hidden><h2>Mi colección</h2><p id="count"></p><div class="progress"><i id="bar"></i></div><div id="complete" class="celebrate" hidden><h2>¡Colección completa!</h2><p>Conseguiste las 15 cartas de A2O SOUL.</p><button id="saveCongrats">Guardar felicitación</button></div><div class="grid" id="grid"></div><div class="actions"><button id="reset" class="danger">Reiniciar colección</button></div></section>
+<dialog id="confirm"><p>¿Borrar toda tu colección y volver a 0/15? No se puede deshacer.</p><div class="actions"><button id="cancel">Cancelar</button><button id="erase" class="danger">Reiniciar</button></div></dialog>
+<p class="muted">El progreso se guarda en este navegador, sin cuenta.</p></main>
+<script>
+const tiers=[
+{name:'Soul Spark',color:'#65baff',prefix:'spark',members:['Sono','Hansung','Tai','Zet','Ayden']},
+{name:'Soul Aura',color:'#bc83ff',prefix:'aura',members:['Lucien','Alure','Teo','June','Gaku']},
+{name:'Soul Ascension',color:'#ffd36a',prefix:'ascension',members:['Moon','Seoha','Zai','Sora','Siwon']}];
+const cards=tiers.flatMap((t,k)=>t.members.map((name,i)=>({name,tier:k,id:k*5+i,file:`images/${t.prefix}-${String(i+1).padStart(2,'0')}.jpg`})));
+const $=id=>document.getElementById(id), key='a2o-lucky-v1';
+let owned=new Set(), enabled=true, audio=null, busy=false, pack=[], pos=0;
+try{const a=JSON.parse(localStorage.getItem(key)||'[]');if(Array.isArray(a)) owned=new Set(a.filter(n=>Number.isInteger(n)&&n>=0&&n<15))}catch(e){}
+function save(){try{localStorage.setItem(key,JSON.stringify([...owned]))}catch(e){alert('No se pudo guardar el progreso en este navegador.')}}
+function update(){ $('collection').textContent=`Colección · ${owned.size}/15`; $('count').textContent=`${owned.size} de 15 cartas`; $('bar').style.width=owned.size/15*100+'%'; $('complete').hidden=owned.size!==15;
+$('grid').replaceChildren();for(const c of cards){if(owned.has(c.id)) $('grid').append(card(c));else{let d=document.createElement('div');d.className='card missing';d.textContent='?';$('grid').append(d)}}}
+function card(c){let d=document.createElement('div');d.className='card';d.style.setProperty('--c',tiers[c.tier].color);
+let f=document.createElement('div');f.className='fallback';f.textContent='✦';d.append(f);
+let im=new Image();im.src=c.file;im.alt=c.name;im.onerror=()=>im.remove();d.append(im);
+let info=document.createElement('div');info.className='info';info.textContent=c.name;let sm=document.createElement('small');sm.textContent=tiers[c.tier].name;info.append(sm);d.append(info);return d}
+function page(id){for(const n of ['start','opening','album']) $(n).hidden=n!==id}
+function draw(){let r=Math.random(),t=r<.6?0:r<.9?1:2;return cards[t*5+Math.floor(Math.random()*5)]}
+function soundInit(){if(!enabled)return;try{audio=audio||new (window.AudioContext||window.webkitAudioContext)();if(audio.state==='suspended')audio.resume()}catch(e){}}
+function roll(){if(!enabled||!audio)return;let t=audio.currentTime;for(let i=0;i<16;i++){let o=audio.createOscillator(),g=audio.createGain();o.type='triangle';o.frequency.setValueAtTime(130,t+i*.085);o.frequency.exponentialRampToValueAtTime(48,t+i*.085+.09);g.gain.setValueAtTime(.12,t+i*.085);g.gain.exponentialRampToValueAtTime(.001,t+i*.085+.1);o.connect(g);g.connect(audio.destination);o.start(t+i*.085);o.stop(t+i*.085+.11)}}
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+function btn(label,fn){let b=document.createElement('button');b.className='primary';b.textContent=label;b.onclick=fn;return b}
+function msg(s){let p=document.createElement('p');p.textContent=s;return p}
+function next(){busy=false;let s=$('stage');s.replaceChildren();if(pos===3){s.append(msg('¡Sobre terminado!'),btn('Abrir otro sobre',openPack),btn('Ver colección',album));return}
+let back=document.createElement('div');back.className='card back';back.textContent='✦';s.append(msg(`Carta ${pos+1} de 3`),back,btn('Revelar carta',reveal))}
+function openPack(){soundInit();pack=[draw(),draw(),draw()];pos=0;page('opening');next()}
+async function reveal(){if(busy)return;busy=true;let c=pack[pos],fresh=!owned.has(c.id),last=fresh&&owned.size===14,s=$('stage');s.replaceChildren();
+if(last){let b=document.createElement('div');b.className='card back';b.textContent='✦';s.append(msg('¡La última carta!'),b);roll();await wait(1500)}
+let d=card(c);s.replaceChildren(d,msg(fresh?'¡Nueva carta!':'¡Repetida!'));await wait(1100);
+if(fresh){owned.add(c.id);save();update()}
+let rect=d.getBoundingClientRect(),target=$('collection').getBoundingClientRect(),clone=d.cloneNode(true);clone.classList.add('fly');Object.assign(clone.style,{left:rect.left+'px',top:rect.top+'px',width:rect.width+'px',height:rect.height+'px',animation:'none'});document.body.append(clone);
+requestAnimationFrame(()=>{clone.style.transform=`translate(${target.left+target.width/2-rect.left-rect.width/2}px,${target.top+target.height/2-rect.top-rect.height/2}px) scale(.12)`;clone.style.opacity='0'});await wait(750);clone.remove();pos++;busy=false;
+s.replaceChildren(d,msg(last?'¡Colección completa!':fresh?'¡Añadida a la colección!':'Ya estaba en tu colección.'),btn('Guardar carta',()=>saveImage(c)));
+if(last)s.append(btn('Guardar felicitación',()=>saveImage(null)));
+s.append(btn(pos===3?'Terminar sobre':'Siguiente carta',next))}
+function album(){if(busy)return;update();page('album')}
+$('home').onclick=()=>{if(!busy)page('start')};$('collection').onclick=album;$('open').onclick=openPack;
+$('sound').onclick=()=>{enabled=!enabled;$('sound').textContent='Sonido: '+(enabled?'sí':'no');if(enabled)soundInit()};
+$('reset').onclick=()=>$('confirm').showModal();$('cancel').onclick=()=>$('confirm').close();$('erase').onclick=()=>{owned.clear();save();update();$('confirm').close();page('start')};
+function loadImage(src){return new Promise(resolve=>{let i=new Image();i.onload=()=>resolve(i);i.onerror=()=>resolve(null);i.src=src})}
+async function saveImage(c){let canvas=document.createElement('canvas');canvas.width=900;canvas.height=1350;let ctx=canvas.getContext('2d'),color=c?tiers[c.tier].color:'#ffd36a';
+ctx.fillStyle='#171224';ctx.fillRect(0,0,900,1350);
+if(c){let im=await loadImage(c.file);if(im){let scale=Math.max(900/im.width,1350/im.height);ctx.drawImage(im,(900-im.width*scale)/2,(1350-im.height*scale)/2,im.width*scale,im.height*scale)}else{ctx.fillStyle=color;ctx.font='140px sans-serif';ctx.textAlign='center';ctx.fillText('✦',450,600)}
+let g=ctx.createLinearGradient(0,850,0,1350);g.addColorStop(0,'transparent');g.addColorStop(1,'#110c20');ctx.fillStyle=g;ctx.fillRect(0,850,900,500);ctx.textAlign='center';ctx.fillStyle='white';ctx.font='bold 76px sans-serif';ctx.fillText(c.name,450,1160);ctx.fillStyle=color;ctx.font='36px sans-serif';ctx.fillText(tiers[c.tier].name,450,1230)
+}else{ctx.textAlign='center';ctx.fillStyle=color;ctx.font='130px sans-serif';ctx.fillText('✦',450,480);ctx.font='bold 66px sans-serif';ctx.fillText('¡Felicitaciones!',450,690);ctx.fillStyle='white';ctx.font='44px sans-serif';ctx.fillText('A2O SOUL',450,800);ctx.fillText('Colección completa · 15/15',450,900)}
+ctx.strokeStyle=color;ctx.lineWidth=16;ctx.strokeRect(12,12,876,1326);canvas.toBlob(blob=>{if(!blob)return;let u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=c?c.name+'.png':'coleccion-completa.png';a.click();setTimeout(()=>URL.revokeObjectURL(u),3000)},'image/png')}
+$('saveCongrats').onclick=()=>saveImage(null);update();
+</script></body></html>
